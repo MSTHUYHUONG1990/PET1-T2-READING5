@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PET TEST 2 READING 5</title>
+
+<style>
+body{
+    font-family: Arial;
+    margin:0;
+    background: linear-gradient(135deg,#43e97b,#38f9d7);
+}
+.container{
+    max-width:900px;
+    margin:auto;
+    background:#fff;
+    padding:20px;
+    border-radius:12px;
+    margin-top:20px;
+}
+h1{text-align:center;}
+input,button{
+    padding:10px;
+    margin:5px;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+button{
+    background:#43e97b;
+    color:white;
+    cursor:pointer;
+}
+button:hover{background:#2ecc71;}
+.question{margin:15px 0;}
+.correct{color:green;}
+.wrong{color:red;}
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+th,td{
+    border:1px solid #ccc;
+    padding:8px;
+    text-align:center;
+}
+@media(max-width:600px){
+    .container{padding:10px;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="startScreen">
+<h1>PET TEST 2 READING 5</h1>
+<input id="studentName" placeholder="Họ tên"><br>
+<input id="studentClass" placeholder="Lớp"><br>
+<button onclick="startTest()">Bắt đầu</button>
+</div>
+
+<div class="container" id="quizScreen" style="display:none;">
+<h1>Bài làm</h1>
+<form id="quizForm"></form>
+<button onclick="submitQuiz()">Nộp bài</button>
+<div id="result"></div>
+<button onclick="location.reload()">Làm lại</button>
+</div>
+
+<div class="container">
+<h2>Bảng kết quả</h2>
+<table id="scoreTable"></table>
+<button onclick="clearTable()">Xóa bảng</button>
+</div>
+
+<script>
+const words = [
+["honey","mật ong"],
+["product","sản phẩm"],
+["made by","được làm bởi"],
+["honey bee","ong mật"],
+["special","đặc biệt"],
+["sweet","ngọt"],
+["flavour","hương vị"],
+["prefer","thích hơn"],
+["ordinary","bình thường"],
+["possible","có thể"],
+["kind of","loại"],
+["produce","sản xuất"],
+["wondered","đã tự hỏi"],
+["beekeepers","người nuôi ong"],
+["look after","chăm sóc"],
+["important","quan trọng"],
+["let","cho phép"],
+["care","chăm sóc"],
+["remove","loại bỏ"],
+["without","không có"],
+["cause","gây ra"],
+["ancient","cổ xưa"],
+["activity","hoạt động"],
+["going back","có từ"],
+["increasingly","ngày càng"],
+["popular","phổ biến"],
+["nowadays","ngày nay"],
+["healthy","khỏe mạnh"]
+];
+
+function shuffle(arr){
+return arr.sort(()=>Math.random()-0.5);
+}
+
+function startTest(){
+const name=document.getElementById("studentName").value.trim();
+const cls=document.getElementById("studentClass").value.trim();
+
+if(!name || !cls){
+alert("Vui lòng nhập đầy đủ thông tin!");
+return;
+}
+
+document.getElementById("startScreen").style.display="none";
+document.getElementById("quizScreen").style.display="block";
+
+renderQuestions();
+}
+
+function renderQuestions(){
+const form=document.getElementById("quizForm");
+form.innerHTML="";
+
+words.forEach((w,i)=>{
+let options=shuffle([
+w[1],
+"không đúng nghĩa",
+"sai nghĩa",
+"không phải nghĩa"
+]);
+
+let html=`<div class="question">
+<b>Câu ${i+1}: "${w[0]}" nghĩa là gì?</b><br>`;
+
+options.forEach((opt,j)=>{
+html+=`
+<label>
+<input type="radio" name="q${i}" value="${opt}">
+${String.fromCharCode(65+j)}. ${opt}
+</label><br>`;
+});
+
+html+="</div>";
+form.innerHTML+=html;
+});
+}
+
+function submitQuiz(){
+let correct=0;
+let resultHTML="";
+
+words.forEach((w,i)=>{
+let ans=document.querySelector(`input[name=q${i}]:checked`);
+
+if(ans){
+if(ans.value===w[1]){
+correct++;
+resultHTML+=`<div class="correct">Câu ${i+1}: Đúng</div>`;
+}else{
+resultHTML+=`<div class="wrong">Câu ${i+1}: Sai (Đáp án: ${w[1]})</div>`;
+}
+}else{
+resultHTML+=`<div class="wrong">Câu ${i+1}: Chưa chọn</div>`;
+}
+});
+
+let score=(correct/words.length*10).toFixed(2);
+
+document.getElementById("result").innerHTML=
+`<h3>Kết quả</h3>
+<p><b>Đúng: ${correct}/28</b></p>
+<p><b>Điểm: ${score}</b></p>
+${resultHTML}`;
+
+saveResult(correct,score);
+loadTable();
+}
+
+function saveResult(correct,score){
+const name=document.getElementById("studentName").value;
+const cls=document.getElementById("studentClass").value;
+
+let data=JSON.parse(localStorage.getItem("pet_reading5")||"[]");
+
+data.push({
+name, class:cls, correct, score,
+time:new Date().toLocaleString()
+});
+
+localStorage.setItem("pet_reading5",JSON.stringify(data));
+}
+
+function loadTable(){
+let data=JSON.parse(localStorage.getItem("pet_reading5")||"[]");
+
+let html=`<tr>
+<th>STT</th><th>Họ tên</th><th>Lớp</th>
+<th>Đúng</th><th>Điểm</th><th>Thời gian</th>
+</tr>`;
+
+data.forEach((d,i)=>{
+html+=`<tr>
+<td>${i+1}</td>
+<td>${d.name}</td>
+<td>${d.class}</td>
+<td>${d.correct}</td>
+<td>${d.score}</td>
+<td>${d.time}</td>
+</tr>`;
+});
+
+document.getElementById("scoreTable").innerHTML=html;
+}
+
+function clearTable(){
+if(confirm("Xóa toàn bộ kết quả?")){
+localStorage.removeItem("pet_reading5");
+loadTable();
+}
+}
+
+loadTable();
+</script>
+
+</body>
+</html>
